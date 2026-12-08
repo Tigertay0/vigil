@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvCell, parseCsv, splitCsvLine } from '../csv';
+import { clashesWithSaved, csvCell, parseCsv, splitCsvLine } from '../csv';
 
 describe('CSV import', () => {
   it('round-trips the export layout', () => {
@@ -44,5 +44,30 @@ describe('CSV import', () => {
     expect(parseCsv('', ['cdr']).records).toHaveLength(0);
     const { records } = parseCsv('crew,day,foo,hr\ncdr,1,bar,70', ['cdr']);
     expect(records[0].record.values).toEqual({ hr: 70 });
+  });
+});
+
+describe('CSV import validation', () => {
+  it('drops values the check-in form would refuse and skips rows left with nothing', () => {
+    const csv = [
+      'crew,day,source,hr,spo2,symptoms,notes',
+      'cdr,5,manual,0x48,97,,', // hex is not a plain decimal: dropped, the other reading stays
+      'cdr,6,manual,1e2,,,', // exponent form: dropped, so the row is empty
+      'cdr,7,manual,-5,,,just a note', // below the indicator's range
+      'cdr,8,manual,,,headache,', // a symptom alone is still a report
+      'cdr,999,manual,60,,,', // past the end of the mission
+    ].join('\n');
+    const { records, skipped } = parseCsv(csv, ['cdr']);
+    expect(records.map((r) => r.record.day)).toEqual([5, 8]);
+    expect(records[0].record.values).toEqual({ spo2: 97 });
+    expect(records[1].record.symptoms).toEqual(['headache']);
+    expect(skipped).toBe(3);
+  });
+
+  it('finds the rows that would replace a saved check-in', () => {
+    const { records } = parseCsv('crew,day,source,hr\ncdr,5,manual,64\ncdr,6,manual,66', ['cdr']);
+    const saved = { 'cdr:5': { day: 5, values: { hr: 70 }, symptoms: ['chest pain'], source: 'manual' as const } };
+    expect(clashesWithSaved(records, saved).map((r) => r.record.day)).toEqual([5]);
+    expect(clashesWithSaved(records, {})).toEqual([]);
   });
 });
