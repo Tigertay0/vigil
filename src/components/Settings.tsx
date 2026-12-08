@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ENVIRONMENTS, INDICATORS } from '../data/indicators';
-import { csvCell, parseCsv } from '../lib/csv';
+import { clashesWithSaved, csvCell, parseCsv } from '../lib/csv';
 import { MAX_MISSION_DAY, SCENARIOS } from '../lib/simulate';
 import type { Environment, ScenarioId } from '../lib/types';
 import { THEMES } from '../lib/views';
@@ -39,10 +39,15 @@ export function Settings({ theme, setTheme, onReplayTour }: SettingsProps) {
     setFileName(file.name);
     try {
       const text = await file.text();
-      const { records, skipped } = parseCsv(text, crew.map((c) => c.id));
+      const parsed = parseCsv(text, crew.map((c) => c.id));
+      const { skipped } = parsed;
+      // A file must not silently replace a check-in the person saved themselves.
+      const clashes = clashesWithSaved(parsed.records, manual);
+      const replace = !clashes.length || confirm(`${clashes.length} row${clashes.length === 1 ? ' is' : 's are'} for a day that already has a saved check-in. Replace the saved check-in with the file's values?`);
+      const records = replace ? parsed.records : parsed.records.filter((r) => !clashes.includes(r));
       if (records.length) dispatch({ type: 'manualMany', records });
       const future = records.filter((r) => r.record.day > settings.currentDay).length;
-      setImportMsg(`${records.length} row${records.length === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped` : ''}.${future ? ` ${future} of them are for days after today and appear when the mission reaches them.` : ''}`);
+      setImportMsg(`${records.length} row${records.length === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped` : ''}${replace ? '' : `, ${clashes.length} left out to keep your saved check-ins`}.${future ? ` ${future} of them are for days after today and appear when the mission reaches them.` : ''}`);
     } catch {
       setImportMsg('That file could not be read. Check it is a CSV in the same layout as the export.');
     }
