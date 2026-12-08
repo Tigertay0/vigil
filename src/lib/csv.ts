@@ -1,4 +1,4 @@
-import { INDICATORS } from '../data/indicators';
+import { INDICATORS, symptomById } from '../data/indicators';
 import { parseNumberText } from './parseNumber';
 import { MAX_MISSION_DAY } from './simulate';
 import type { DayRecord, IndicatorId } from './types';
@@ -56,7 +56,7 @@ export function parseCsv(text: string, knownCrew: string[]): { records: { crewId
       const n = parseNumberText(row[h]);
       if (typeof n === 'number' && n >= def.min && n <= def.max) values[h as IndicatorId] = n;
     }
-    const symptoms = row.symptoms ? row.symptoms.split('|').filter(Boolean) : [];
+    const symptoms = row.symptoms ? row.symptoms.split('|').filter((s) => symptomById(s)) : [];
     if (!Object.keys(values).length && !symptoms.length) { skipped++; continue; }
     const notes = row.notes ?? '';
     // A reaction-test-only row stays one, so the import does not mark that day's check-in as done.

@@ -55,13 +55,14 @@ describe('CSV import validation', () => {
       'cdr,6,manual,1e2,,,', // exponent form: dropped, so the row is empty
       'cdr,7,manual,-5,,,just a note', // below the indicator's range
       'cdr,8,manual,,,headache,', // a symptom alone is still a report
+      'cdr,9,manual,,,notASymptom,', // an unknown symptom is not a report
       'cdr,999,manual,60,,,', // past the end of the mission
     ].join('\n');
     const { records, skipped } = parseCsv(csv, ['cdr']);
     expect(records.map((r) => r.record.day)).toEqual([5, 8]);
     expect(records[0].record.values).toEqual({ spo2: 97 });
     expect(records[1].record.symptoms).toEqual(['headache']);
-    expect(skipped).toBe(3);
+    expect(skipped).toBe(4);
   });
 
   it('finds the rows that would replace a saved check-in', () => {
