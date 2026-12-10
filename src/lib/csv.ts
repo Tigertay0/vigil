@@ -56,7 +56,7 @@ export function parseCsv(text: string, knownCrew: string[]): { records: { crewId
       const n = parseNumberText(row[h]);
       if (typeof n === 'number' && n >= def.min && n <= def.max) values[h as IndicatorId] = n;
     }
-    const symptoms = row.symptoms ? row.symptoms.split('|').filter((s) => symptomById(s)) : [];
+    const symptoms = row.symptoms ? row.symptoms.split('|').map((s) => s.trim()).filter((s) => symptomById(s)) : [];
     if (!Object.keys(values).length && !symptoms.length) { skipped++; continue; }
     const notes = row.notes ?? '';
     // A reaction-test-only row stays one, so the import does not mark that day's check-in as done.
