@@ -48,7 +48,8 @@ export function Settings({ theme, setTheme, onReplayTour }: SettingsProps) {
       if (records.length) dispatch({ type: 'manualMany', records });
       const future = records.filter((r) => r.record.day > settings.currentDay).length;
       setImportMsg(`${records.length} row${records.length === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped` : ''}${replace ? '' : `, ${clashes.length} left out to keep your saved check-ins`}.${future ? ` ${future} of them are for days after today and appear when the mission reaches them.` : ''}`);
-    } catch {
+    } catch (err) {
+      console.error('CSV import failed', err);
       setImportMsg('That file could not be read. Check it is a CSV in the same layout as the export.');
     }
   };
